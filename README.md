@@ -1,89 +1,147 @@
-# Go Gin REST API — Learning Project
+# Proyek REST API Event Management dengan Go & Gin
 
-Ringkasan singkat proyek: REST API sederhana menggunakan Gin, JWT auth, dan penyimpanan SQL (migrations ada di folder `migrate`). Dokumentasi API tersedia via Swagger.
+Proyek ini adalah sebuah REST API yang dibangun menggunakan Go dan framework Gin, berfungsi untuk mengelola event (acara). Pengguna dapat mendaftar, login, membuat event, dan mendaftar sebagai peserta di event lain.
 
-## Prasyarat
-- Go 1.20+ terinstall
-- Database (project ini pakai SQL — sesuaikan `DATABASE_URL` untuk Postgres / MySQL / SQLite)
-- (Opsional) swag CLI untuk generate docs:
-  - go install github.com/swaggo/swag/cmd/swag@latest
+Proyek ini dibuat sebagai bagian dari pembelajaran dari tutorial video oleh **@CodeWithMufeed**: [Building a REST API with Go, Gin & JWT](https://youtu.be/ERZadn9artM?si=yssL4eIDe5nhC6Us).
 
-## Struktur penting
-- cmd/api — server, handler, middleware, routes
-- internal/database — model DB (users, events, attendees)
-- migrate — migrasi SQL dan tool migrasi sederhana
-- docs — swagger generated files
+## ✨ Fitur Utama
 
-## Konfigurasi (contoh .env)
-Buat file `.env` di root (sesuaikan):
-```
-DATABASE_URL=postgres://user:pass@localhost:5432/dbname?sslmode=disable
-JWT_SECRET=your_jwt_secret
-PORT=8080
-```
+* **Autentikasi Pengguna:** Pendaftaran (`/register`) dan Login (`/login`) menggunakan **JWT** (JSON Web Tokens).
+* **Manajemen Event (CRUD):**
+    * Membuat, Membaca, Memperbarui, dan Menghapus event (Memerlukan autentikasi).
+    * Melihat semua event dan detail event spesifik (Terbuka untuk umum).
+* **Manajemen Peserta (Attendees):**
+    * Menambahkan dan menghapus peserta dari sebuah event (Hanya oleh pemilik event).
+    * Melihat semua peserta di sebuah event.
+    * Melihat semua event yang diikuti oleh seorang peserta.
+* **Dokumentasi API:** Dokumentasi otomatis interaktif menggunakan **Swagger (Swaggo)**.
 
-## Menjalankan migrasi
-Project menyertakan folder `migrate`. Jalankan migrasi dari root:
-```
-cd c:\Kuliah\Go\Learning\14_REST_API
-go run ./migrate
-```
-(Atau jalankan script/method migrasi yang disediakan di `migrate/main.go` — sesuaikan DB URL di .env.)
+---
 
-## Generate / Update Swagger
-Jika perlu regenerate docs:
-```
-go install github.com/swaggo/swag/cmd/swag@latest
-cd c:\Kuliah\Go\Learning\14_REST_API
-swag init -g cmd/api/main.go -o docs
-```
-Setelah server jalan, buka UI:
-- http://localhost:8080/swagger/index.html
+## 🚀 Teknologi yang Digunakan
 
-## Menjalankan server
-Jalankan dari root:
-```
-cd c:\Kuliah\Go\Learning\14_REST_API
-go run ./cmd/api
-```
-Server default mendengarkan di port sesuai `PORT` (default 8080).
+* **Bahasa:** [Go](https://golang.org/)
+* **Framework:** [Gin-Gonic](https://gin-gonic.com/)
+* **Database:** [SQLite3](https://www.sqlite.org/index.html)
+* **Autentikasi:** [JWT (golang-jwt)](https://github.com/golang-jwt/jwt)
+* **Password Hashing:** [Bcrypt](https://godoc.org/golang.org/x/crypto/bcrypt)
+* **Dokumentasi API:** [Swaggo (Gin-Swagger)](https://github.com/swaggo/gin-swagger)
+* **Manajemen Database:** [golang-migrate](https://github.com/golang-migrate/migrate)
+* **Environment Variables:** [godotenv](https://github.com/joho/godotenv)
+* **Live Reload:** [Air](https://github.com/cosmtrek/air) (opsional)
 
-## Endpoint contoh
-- Registrasi: POST /api/v1/auth/register
-  - Content-Type: application/json
-  - Body contoh:
+---
+
+## 📋 Cara Menjalankan Proyek
+
+Untuk menjalankan proyek ini di komputer lokal Anda, ikuti langkah-langkah berikut:
+
+### 1. Prasyarat
+
+* [Go](https://golang.org/doc/install) (versi 1.21 atau lebih baru)
+* [golang-migrate/migrate-cli](https://github.com/golang-migrate/migrate/tree/master/cmd/migrate) (diperlukan untuk menjalankan migrasi database)
+
+### 2. Instalasi
+
+1.  **Clone repository ini:**
+    ```bash
+    git clone [https://github.com/nadyaputriast/learn-rest-api-go.git](https://github.com/nadyaputriast/learn-rest-api-go.git)
+    cd learn-rest-api-go
     ```
-    {"email":"test@example.com","password":"password123","name":"Test User"}
+
+2.  **Buat file `.env`:**
+    Buat file bernama `.env` di root direktori proyek dan salin konten di bawah ini. `JWT_SECRET` bisa diubah menjadi string acak yang aman.
+
+    ```env
+    # Port untuk server
+    PORT=8080
+
+    # Kunci rahasia untuk menandatangani token JWT
+    JWT_SECRET=kunci-rahasia-super-aman-anda-123
+
+    # Koneksi string untuk database (menggunakan file data.db)
+    DATABASE_URL=file:data.db
     ```
-- Login: POST /api/v1/auth/login
-  - Response: `{ "token": "<jwt>" }`
-- Events: 
-  - GET /api/v1/events
-  - POST /api/v1/events (butuh Bearer token)
 
-Contoh curl register:
-```
-curl -X POST http://localhost:8080/api/v1/auth/register \
- -H "Content-Type: application/json" \
- -d "{\"email\":\"test@example.com\",\"password\":\"password123\",\"name\":\"Test User\"}" \
- -w "\nHTTP Status: %{http_code}\n"
-```
+3.  **Install dependensi:**
+    Perintah ini akan mengunduh semua library yang diperlukan yang tercantum di `go.mod`.
+    ```bash
+    go mod tidy
+    ```
 
-Contoh curl login:
-```
-curl -X POST http://localhost:8080/api/v1/auth/login \
- -H "Content-Type: application/json" \
- -d "{\"email\":\"test@example.com\",\"password\":\"password123\"}"
-```
+### 3. Database
 
-Gunakan token dari login sebagai header:
-```
--H "Authorization: Bearer <token>"
-```
+Proyek ini menggunakan `golang-migrate` untuk mengelola skema database.
 
-## Catatan penting
-- Jangan pernah mengembalikan field sensitif (mis. password) ke client — project sudah memakai DTO di handler untuk itu.
-- Jika mendapatkan HTTP 500 saat register/login: cek log server (output terminal), cek koneksi DB, dan pastikan tabel sudah termigrasi.
-- Swagger mendokumentasikan handler/public API — sebaiknya definisi request/response diletakkan di package `cmd/api` agar tidak mengekspos model DB internal.
+* **Jalankan Migrasi (Membuat tabel):**
+    Perintah ini akan membaca file di `cmd/migrate/migrations` dan membuat tabel `users`, `events`, dan `attendees` di dalam file `data.db`.
 
-Butuh README lebih rinci (contoh migrasi, env sample, atau langkah debugging)? Beri tahu bagian yang mau diperluas.
+    ```bash
+    migrate -database "sqlite3://${PWD}/data.db" -path cmd/migrate/migrations up
+    ```
+
+### 4. Menjalankan Server
+
+Ada dua cara untuk menjalankan server:
+
+* **Mode Standar:**
+    Perintah ini akan meng-compile dan menjalankan file `main.go` yang ada di dalam `cmd/api`.
+    ```bash
+    go run ./cmd/api
+    ```
+
+* **Mode Live-Reload (Menggunakan Air):**
+    Proyek ini sudah dikonfigurasi dengan file `.air.toml`. Jika Anda telah menginstal `air`, Anda bisa menjalankannya untuk mode pengembangan. Server akan otomatis restart setiap kali Anda menyimpan perubahan pada file `.go`.
+    ```bash
+    air
+    ```
+
+Server Anda sekarang seharusnya berjalan di **`http://localhost:8080`**.
+
+---
+
+## 📚 Dokumentasi API (Swagger)
+
+Setelah server berjalan, Anda dapat mengakses dokumentasi API lengkap yang dibuat secara otomatis oleh Swagger.
+
+Buka browser Anda dan kunjungi:
+**[http://localhost:8080/swagger/index.html](http://localhost:8080/swagger/index.html)**
+
+Di sana Anda dapat melihat semua *endpoint* yang tersedia, *payload* yang diharapkan, dan bahkan mencoba mengirim permintaan API langsung dari browser.
+
+
+
+---
+
+## 🛣️ Daftar Endpoint
+
+Berikut adalah ringkasan *endpoint* yang tersedia dalam API ini:
+
+<details>
+<summary><strong>Auth Endpoints</strong> (Otentikasi)</summary>
+
+* `POST /api/v1/auth/register`: Mendaftarkan pengguna baru.
+* `POST /api/v1/auth/login`: Login dan mendapatkan token JWT.
+
+</details>
+
+<details>
+<summary><strong>Event Endpoints</strong> (Manajemen Acara)</summary>
+
+* `GET /api/v1/events`: Mendapatkan daftar semua event.
+* `GET /api/v1/events/:id`: Mendapatkan detail satu event.
+* `POST /api/v1/events`: Membuat event baru (Perlu autentikasi).
+* `PUT /api/v1/events/:id`: Memperbarui event (Perlu autentikasi, hanya pemilik).
+* `DELETE /api/v1/events/:id`: Menghapus event (Perlu autentikasi, hanya pemilik).
+
+</details>
+
+<details>
+<summary><strong>Attendee Endpoints</strong> (Manajemen Peserta)</summary>
+
+* `GET /api/v1/events/:id/attendees`: Mendapatkan semua peserta dari sebuah event.
+* `GET /api/v1/attendees/:id/events`: Mendapatkan semua event yang diikuti oleh seorang pengguna.
+* `POST /api/v1/events/:id/attendees/:userId`: Menambahkan pengguna sebagai peserta (Perlu autentikasi, hanya pemilik event).
+* `DELETE /api/v1/events/:id/attendees/:userId`: Menghapus peserta dari event (Perlu autentikasi, hanya pemilik event).
+
+</details>
